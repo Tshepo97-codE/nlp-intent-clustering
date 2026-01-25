@@ -1,0 +1,54 @@
+# This is the Project configuration file
+
+data: 
+  raw_path: "data/raw/user_logs.csv"
+  processed_path: "data/processed/preprocessed_data.csv"
+  results_path: "data/results/clustered_output.csv"
+  text_column: "text"
+  label_column: "label"
+
+preprocessing:
+  lowercase: true
+  remove_extra_spaces: true
+  remove_urls: true
+  min_text_length: 2
+  remove_duplicates: true
+
+embedding:
+  model_name: "all-MiniLM-L6-v2"
+  batch_size: 32
+  max_seq_length: 128
+  device: "cpu"
+  cache_path: "models/saved_embeddings/embeddings.npy" # RECHECK FOR POSSIBLE TYPO
+  normalize_embeddings: true
+
+dimensionality_reduction:
+  method: "umap"
+  n_components: 10
+  n_neighbors: 15
+  min_dist: 0.1
+  metric: "cosine"
+  random_state: 42
+
+clustering:
+  method: "hdbscan"
+  min_cluster_size: 10
+  min_samples: 5
+  metric: "euclidean"
+  cluster_selection_epsilon: 0.0
+
+evaluation:
+  metrics:
+    - "adjusted_rand_score"
+    - "normalized_mutual_info_score"
+    - "v_measure_score"
+    - "homogeneity_score"
+    - "completeness_score"
+  generate_confusion_matrix: true
+  
+visualization:
+  plot_embeddings: true
+  plot_clusters: true
+  max_words_wordcloud: 100
+  save_plots: true
+  plot_format: "png"
