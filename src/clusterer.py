@@ -74,7 +74,7 @@ class IntentClusterer:
         Returns:
             Reduced embeddings
         """
-        logger.info(f"Reducing dimensions with UMAP...")
+        logger.info(f"  Reducing dimensions with UMAP...")
         logger.info(f"  Input shape: {embeddings.shape}")
         logger.info(f"  Target dimensions: {self.n_components}")
 
@@ -84,7 +84,7 @@ class IntentClusterer:
             min_dist = self.min_dist,
             metric = self.umap_metric,
             random_state = self.random_state,
-            n_jobs = self.n_jobs,
+            n_jobs = 1,  # Must be 1 when random_state is set for reproducibility
             verbose = False
         )
 
@@ -104,7 +104,7 @@ class IntentClusterer:
         Returns:
             Cluster labels (-1 for noise/outliers)
         """
-        logger.info(f"Clustering with HDBSCAN...")
+        logger.info(f"  Clustering with HDBSCAN...")
         logger.info(f"  Min cluster size: {self.min_cluster_size}")
         logger.info(f"  Min samples: {self.min_samples}")
 
@@ -138,12 +138,10 @@ class IntentClusterer:
         Returns: 
             Tuple of (umap_embeddings, cluster_labels)
         """
-        logger.info("\n" + "="*80)
-        logger.info("STARTING CLUSTERING PIPELINE")
-        logger.info("="*80)
+        logger.info("\n" + "="*80 + "\nSTARTING CLUSTERING PIPELINE\n" + "="*80)
 
         # Step 1. Dimensionality reduction
-        self.cluster_labels = self.reduce_dimensions(embeddings)
+        self.umap_embeddings = self.reduce_dimensions(embeddings)
 
         # Step 2: Clustering
         self.cluster_labels = self.cluster(self.umap_embeddings)
@@ -208,6 +206,22 @@ def perform_clustering(embeddings: np.ndarray,
             'random_state': 42,
             'n_jobs': -1
         }
+    else:
+        # Make a copy to avoid modifying the original
+        config = config.copy()
+        
+        # When dimensionality_reduction and clustering configs are merged,
+        # the 'metric' from clustering overwrites the one from dimensionality_reduction.
+        # We need to handle this properly:
+        # - clustering.metric should be renamed to cluster_metric
+        # - dimensionality_reduction.metric (cosine) should be set as umap_metric (use default if missing)
+        if 'metric' in config:
+            # This 'metric' is from clustering section (euclidean)
+            config['cluster_metric'] = config.pop('metric')
+        
+        # Remove other config keys that aren't IntentClusterer parameters
+        config.pop('method', None)  # Remove 'umap' or 'hdbscan' method keys
+        config.pop('core_dist_n_jobs', None)  # HDBSCAN parameter not used by IntentClusterer
 
     clusterer = IntentClusterer(**config)
     umap_embeddings, cluster_labels = clusterer.fit_predict(embeddings)

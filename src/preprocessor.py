@@ -93,7 +93,7 @@ class TextPreprocessor:
         Returns:
             Tuple of (processed_df, stats_dict)
         """
-        logger.info("Starting preprocessing...")
+        logger.info("  Starting preprocessing...")
 
         initial_count = len(df)
         stats = {'initial_count': initial_count}
@@ -102,7 +102,7 @@ class TextPreprocessor:
         df_processed = df.copy()
 
         # 1. Clean text
-        logger.info("Cleaning text...")
+        logger.info("  Cleaning text...")
         df_processed[text_col] = df_processed[text_col].apply(self.clean_text)
 
         # 2. Remove empty strings
@@ -112,7 +112,7 @@ class TextPreprocessor:
         logger.info(f"  Removed {empty_removed} empty messages")
 
         # 3. Remove messages below minimum length
-        logger.info(f"Filtering by minimum length ({self.min_text_length} words)...")
+        logger.info(f"  Filtering by minimum length ({self.min_text_length} words)...")
         df_processed = df_processed[
             df_processed[text_col].apply(self.meets_length_requirement)
         ]
@@ -122,7 +122,7 @@ class TextPreprocessor:
 
         # 4. Remove duplicates (keep first occurrence)
         if self.remove_duplicates:
-            logger.info("Removing duplicates...")
+            logger.info("  Removing duplicates...")
             before_dedup = len(df_processed)
 
             # Remove duplicates based on text only
@@ -142,7 +142,7 @@ class TextPreprocessor:
 
         logger.info("\nPreprocessing Summary:")
         logger.info(f"  Initial messages: {stats['initial_count']:,}")
-        logger.info(f"  Final messages: {stats['Final_count']:,}")
+        logger.info(f"  Final messages: {stats['final_count']:,}")
         logger.info(f"  Removed: {stats['total_removed']:,} ({stats['removal_percentage']:.2f}%)")
         logger.info(f"    - Empty: {stats['empty_removed']}")
         logger.info(f"    - Too short: {stats['short_removed']}")
@@ -159,7 +159,7 @@ class TextPreprocessor:
             output_path: Path to save file
         """
         df.to_csv(output_path, index=False, encoding='utf-8')
-        logger.info(f"Saved preprocessed data to: {output_path}")
+        logger.info(f"  Saved preprocessed data to: {output_path}")
 
 def load_and_preprocess(input_path: str, 
                        output_path: str,
@@ -186,9 +186,9 @@ def load_and_preprocess(input_path: str,
         }
     
     # Load data
-    logger.info(f"Loading data from: {input_path}")
+    logger.info(f"  Loading data from: {input_path}")
     df = pd.read_csv(input_path, encoding='utf-8')
-    logger.info(f"Loaded {len(df):,} messages")
+    logger.info(f"  Loaded {len(df):,} messages")
     
     # Create preprocessor
     preprocessor = TextPreprocessor(**config)

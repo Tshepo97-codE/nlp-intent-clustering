@@ -44,12 +44,11 @@ class TextEmbedder:
         self.normalize_embeddings = normalize_embeddings
         self.show_progress_bar = show_progress_bar
 
-        logger.info(f"Initializing Sentence-BERT model: {model_name}")
-        logger.info(f"Device: {device}")
+        logger.info(f"  Initializing Sentence-BERT model: {model_name}")
+        logger.info(f"  Device: {device}")
 
         # Load model
         self.model = SentenceTransformer(model_name, device=device)
-        self.info(f"Device: {device}")
 
         logger.info(f" Model loaded successfully!")
         logger.info(f" Embedding dimension: {self.model.get_sentence_embedding_dimension()}")
@@ -64,7 +63,7 @@ class TextEmbedder:
         Returns:
             Numpy array of embeddings (n_samples, embedding_dim)
         """
-        logger.info(f"Generating embeddings for {len(texts):,} texts...")
+        logger.info(f"  Generating embeddings for {len(texts):,} texts...")
 
         embeddings = self.model.encode(
             texts,
@@ -78,7 +77,7 @@ class TextEmbedder:
         return embeddings
     
     def encode_dataframe(self,
-                         df: pd.Dataframe,
+                         df: pd.DataFrame,
                          text_col: str = 'text') -> np.ndarray:
         """
         Generate embeddings for texts in a dataframe.
@@ -118,9 +117,9 @@ class TextEmbedder:
         Returns:
             Numpy array of embeddings
         """
-        logger.info(f"Loading embeddings from: {load_path}")
+        logger.info(f"  Loading embeddings from: {load_path}")
         embeddings = np.load(load_path)
-        logger.info(f" Loaded embeddings: shape {embeddings.shape}")
+        logger.info(f"  Loaded embeddings: shape {embeddings.shape}")
         return embeddings
     
 def generate_and_cache_embeddings(df: pd.DataFrame,
@@ -151,15 +150,21 @@ def generate_and_cache_embeddings(df: pd.DataFrame,
             'normalize_embeddings': True,
             'show_progress_bar': True
         }
+    else:
+        # Make a copy to avoid modifying the original
+        config = config.copy()
+    
+    # Remove cache_path from config if present (it's not a TextEmbedder parameter)
+    config.pop('cache_path', None)
 
     # Check if cache exists and we are not forcing regeneration
     if os.path.exists(cache_path) and not force_regenerate:
-        logger.info("Found cached embeddings!")
+        logger.info("  Found cached embeddings!")
         embeddings = TextEmbedder.load_embeddings(cache_path)
 
         #Verify shape matches
         if embeddings.shape[0] == len(df):
-            logger.info(f" Cache valid, using cached embeddings")
+            logger.info(f"  Cache valid, using cached embeddings")
             return embeddings
         else:
             logger.warning(f"Cache shape mismatch: {embeddings.shape[0]} vs {len(df)}")
